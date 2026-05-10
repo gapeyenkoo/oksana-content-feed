@@ -1,13 +1,14 @@
 # Oksana Content — Feed (public)
 
-Публичная выгрузка одобренных идей контент-плана в формате TSV. Используется как источник для Google Sheets через `=IMPORTDATA(...)` и других внешних читателей.
+Публичная выгрузка одобренных идей контент-плана в формате TSV. Используется как источник для Google Sheets через `=IMPORTDATA(...)`.
 
-Главный репозиторий с контентным движком (спека агента, аудитория, источники, internal handoffs) — приватный: https://github.com/gapeyenkoo/oksana-content
+Главный приватный репозиторий с движком (спека агента, аудитория, источники, internal handoffs): https://github.com/gapeyenkoo/oksana-content
 
 ## Файлы
 
-- `latest.tsv` — самый свежий цикл (одобренные идеи последней недели)
-- `archive/wNN.tsv` — архив по неделям (один файл на цикл)
+- **`approved.tsv`** — все одобренные идеи всех циклов в одном файле. Накапливается. Это то, что читает Google Sheets.
+- **`archive/wNN.tsv`** — иммутабельные снимки по неделям. Один файл на цикл. Источник для пересборки `approved.tsv`.
+- **`scripts/build_approved.sh`** — пересобирает `approved.tsv` из всех `archive/wNN.tsv` (header + конкатенация).
 
 ## Структура колонок
 
@@ -18,16 +19,16 @@
 В пустую таблицу, ячейка `A1`, формула:
 
 ```
-=IMPORTDATA("https://raw.githubusercontent.com/gapeyenkoo/oksana-content-feed/main/latest.tsv")
+=IMPORTDATA("https://raw.githubusercontent.com/gapeyenkoo/oksana-content-feed/main/approved.tsv")
 ```
 
-Sheets обновляет данные автоматически (каждый ~час).
+Sheets обновляет данные автоматически (~раз в час). Старые недели остаются — новые добавляются ниже.
 
 ## Как обновляется
 
-В конце каждого цикла content-search-agent (step 13) автоматически:
-1. Регенерирует `latest.tsv` из Notion (источник истины).
-2. Копирует в `archive/wNN.tsv`.
+В конце каждого цикла content-search-agent (step 11 + step 13):
+1. Записывает новый `archive/wNN.tsv` с одобренными идеями цикла.
+2. Запускает `scripts/build_approved.sh` — пересобирает `approved.tsv` из всех архивов.
 3. Коммит + push.
 
-Файл `latest.tsv` всегда содержит данные **последней закрытой недели**, т.е. перетирается на каждом цикле.
+`approved.tsv` всегда содержит **полную историю** одобренных идей. Если нужны данные конкретной недели — `archive/wNN.tsv`.
